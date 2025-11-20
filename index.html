@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Digital Classroom Attendance (Prototype)</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#ffffff;--accent:#2b6cb0;--muted:#6b7280}
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;margin:0;background:var(--bg);color:#111}
+  .container{max-width:980px;margin:28px auto;padding:20px}
+  header{display:flex;align-items:center;gap:16px}
+  h1{margin:0;font-size:1.25rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+  .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(20,20,50,0.06)}
+  label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:6px}
+  input[type=text], input[type=number], select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;font-size:0.95rem}
+  button{background:var(--accent);color:white;padding:10px 12px;border-radius:10px;border:0;font-weight:600;cursor:pointer}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(43,108,176,0.12)}
+  .muted{color:var(--muted);font-size:0.9rem}
+  .center{display:flex;align-items:center;gap:8px}
+  .code-big{font-family:monospace;font-size:1.5rem;letter-spacing:2px;background:#f3f7ff;padding:8px 12px;border-radius:8px}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:8px;border-bottom:1px solid #f1f3f6;text-align:left;font-size:0.95rem}
+  .small{font-size:0.9rem}
+  .toprow{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .right{justify-self:end}
+  .flex{display:flex;gap:8px;align-items:center}
+  .danger{background:#e53e3e}
+  .success{background:#2f855a}
+  footer{margin-top:18px;color:var(--muted);font-size:0.85rem;text-align:center}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%232b6cb0'/%3E%3Ctext x='50%25' y='54%25' font-family='monospace' font-size='20' text-anchor='middle' fill='white'%3EATT%3C/text%3E%3C/svg%3E" alt="" width="42" height="42">
+      <div>
+        <h1>Digital Classroom Attendance — Prototype</h1>
+        <div class="muted">Instructor & Student flows (client-only demo)</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Instructor Card -->
+      <section class="card" aria-labelledby="instructorTitle">
+        <div class="toprow">
+          <div>
+            <h2 id="instructorTitle" style="margin:0;font-size:1rem">Instructor</h2>
+            <div class="muted small">Generate a time-limited class code</div>
+          </div>
+          <div class="flex">
+            <button id="resetAll" class="ghost" title="Clear local attendance">Reset Data</button>
+            <button id="exportCsv" class="ghost" title="Export attendance CSV">Export CSV</button>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid #f1f3f6">
+
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div>
+            <label for="sessionName">Session / Subject (optional)</label>
+            <input id="sessionName" placeholder="e.g. CS101 — 9:00 AM" />
+          </div>
+
+          <div style="min-width:160px">
+            <label for="duration">Code valid for (seconds)</label>
+            <input id="duration" type="number" min="30" step="30" value="120" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap">
+          <button id="genCodeBtn">Generate Code</button>
+          <button id="endCodeBtn" class="ghost">End Code</button>
+          <div style="margin-left:10px">
+            <div class="muted small">Active Code</div>
+            <div id="activeCode" class="code-big">— — — — — —</div>
+            <div class="muted small">Expires in <span id="countdown">—</span></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="muted small">Live Attendance</div>
+          <div id="liveCount" style="font-weight:700;font-size:1.1rem;margin-top:6px">0 present</div>
+        </div>
+      </section>
+
+      <!-- Student Card -->
+      <section class="card" aria-labelledby="studentTitle">
+        <h2 id="studentTitle" style="margin:0;font-size:1rem">Student Check-in</h2>
+        <div class="muted small">Enter your details and the class code</div>
+
+        <div style="margin-top:12px">
+          <label for="studentId">Student ID</label>
+          <input id="studentId" placeholder="e.g. 2025-01234" />
+
+          <label for="studentName" style="margin-top:8px">Name (optional)</label>
+          <input id="studentName" placeholder="Jane Dela Cruz" />
+
+          <label for="inputCode" style="margin-top:8px">Class Code</label>
+          <input id="inputCode" placeholder="Enter 6-digit code" />
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="checkInBtn">Check In</button>
+            <button id="quickScan" class="ghost">Fill Code (copy)</button>
+          </div>
+
+          <div id="msg" class="muted small" style="margin-top:10px"></div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid #f1f3f6">
+
+        <div>
+          <div class="muted small">Attendance Table</div>
+          <div style="overflow:auto;max-height:300px;margin-top:8px">
+            <table aria-label="Attendance table">
+              <thead>
+                <tr><th>#</th><th>Student ID</th><th>Name</th><th>Timestamp</th><th>Session</th></tr>
+              </thead>
+              <tbody id="attendanceBody">
+                <!-- rows populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      This demo stores attendance locally in your browser for testing. For real deployments add server-side authentication and persistent storage.
+    </footer>
+  </div>
+
+<script>
+/*
+  Simple client-side attendance prototype.
+  - activeCode: current 6-digit code
+  - expiryAt: epoch ms when code expires
+  - attendance: array stored in localStorage
+  NOTE: This is a demo. For production: server validate codes + auth, protect storage, and prevent spoofing.
+*/
+
+const genCodeBtn = document.getElementById('genCodeBtn');
+const endCodeBtn = document.getElementById('endCodeBtn');
+const activeCodeEl = document.getElementById('activeCode');
+const countdownEl = document.getElementById('countdown');
+const durationInput = document.getElementById('duration');
+const sessionNameInput = document.getElementById('sessionName');
+const checkInBtn = document.getElementById('checkInBtn');
+const inputCode = document.getElementById('inputCode');
+const studentIdInput = document.getElementById('studentId');
+const studentNameInput = document.getElementById('studentName');
+const attendanceBody = document.getElementById('attendanceBody');
+const liveCount = document.getElementById('liveCount');
+const msg = document.getElementById('msg');
+const resetAll = document.getElementById('resetAll');
+const exportCsvBtn = document.getElementById('exportCsv');
+const quickScan = document.getElementById('quickScan');
+
+let activeCode = null;
+let expiryAt = 0;
+let countdownTimer = null;
+
+const STORAGE_KEY = 'attendance_demo_v1';
+
+// load from storage
+function loadState(){
+  try{
+    const payload = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if(payload.attendance) window.attendance = payload.attendance;
+    else window.attendance = [];
+    // optionally keep last code? For demo we don't persist active code across reloads
+  }catch(e){
+    window.attendance = [];
+  }
+}
+function saveState(){
+  const payload = { attendance: window.attendance || [] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+}
+
+function generate6Digit(){
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+function updateUI(){
+  // active code
+  activeCodeEl.textContent = activeCode ? activeCode : '— — — — — —';
+  // attendance table
+  attendanceBody.innerHTML = '';
+  (window.attendance || []).slice().reverse().forEach((a, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${(window.attendance.length - idx)}</td>
+                    <td>${escapeHtml(a.studentId)}</td>
+                    <td>${escapeHtml(a.name || '')}</td>
+                    <td>${new Date(a.timestamp).toLocaleString()}</td>
+                    <td>${escapeHtml(a.session || '')}</td>`;
+    attendanceBody.appendChild(tr);
+  });
+  liveCount.textContent = `${window.attendance.length} present`;
+}
+
+// basic escaping for text nodes
+function escapeHtml(s=''){ return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+function startCountdown(){
+  if(countdownTimer) clearInterval(countdownTimer);
+  countdownTimer = setInterval(()=> {
+    const left = expiryAt - Date.now();
+    if(left <= 0){
+      countdownEl.textContent = '00:00';
+      activeCode = null;
+      expiryAt = 0;
+      activeCodeEl.textContent = '— — — — — —';
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      return;
+    }
+    // mm:ss
+    const s = Math.floor(left/1000);
+    const mm = String(Math.floor(s/60)).padStart(2,'0');
+    const ss = String(s%60).padStart(2,'0');
+    countdownEl.textContent = `${mm}:${ss}`;
+  }, 250);
+}
+
+genCodeBtn.addEventListener('click', ()=>{
+  const dur = Math.max(30, parseInt(durationInput.value || '120', 10));
+  activeCode = generate6Digit();
+  expiryAt = Date.now() + dur*1000;
+  sessionNameInput.setAttribute('data-generated-at', new Date().toISOString());
+  // show in UI
+  updateUI();
+  startCountdown();
+  msg.textContent = `Code generated — share it with students (expires in ${dur} sec).`;
+  // auto-copy code to clipboard for convenience
+  try{ navigator.clipboard && navigator.clipboard.writeText(activeCode); }catch(e){}
+});
+
+endCodeBtn.addEventListener('click', ()=>{
+  activeCode = null;
+  expiryAt = 0;
+  if(countdownTimer) clearInterval(countdownTimer);
+  countdownEl.textContent = '—';
+  activeCodeEl.textContent = '— — — — — —';
+  msg.textContent = 'Code ended.';
+});
+
+// student check-in
+checkInBtn.addEventListener('click', ()=>{
+  const studentId = (studentIdInput.value || '').trim();
+  const name = (studentNameInput.value || '').trim();
+  const code = (inputCode.value || '').trim();
+
+  if(!studentId){
+    msg.textContent = 'Enter your Student ID.';
+    return;
+  }
+  if(!activeCode || Date.now() > expiryAt){
+    msg.textContent = 'No active code or code expired. Ask your instructor to generate a code.';
+    return;
+  }
+  if(code !== activeCode){
+    msg.textContent = 'Invalid code. Check the 6-digit code and try again.';
+    return;
+  }
+
+  // prevent duplicate same student in same active code session
+  const sessionLabel = sessionNameInput.value || (`session@${new Date(expiryAt).toLocaleString()}`);
+  const already = window.attendance.find(a => a.studentId === studentId && a.session === sessionLabel);
+  if(already){
+    msg.textContent = 'You are already marked present for this session.';
+    return;
+  }
+
+  const record = {
+    studentId, name, timestamp: Date.now(), session: sessionLabel
+  };
+  window.attendance.push(record);
+  saveState();
+  updateUI();
+  msg.textContent = 'Attendance recorded — thank you!';
+  // optional: clear inputs
+  inputCode.value = '';
+});
+
+// quick copy code to student input (for demo)
+quickScan.addEventListener('click', ()=>{
+  if(!activeCode){ msg.textContent = 'No active code available to copy.'; return; }
+  inputCode.value = activeCode;
+  msg.textContent = 'Code filled into the input (demo convenience).';
+});
+
+// reset local data
+resetAll.addEventListener('click', ()=>{
+  if(!confirm('Reset all attendance data in this browser? This cannot be undone.')) return;
+  window.attendance = [];
+  saveState();
+  updateUI();
+  msg.textContent = 'Local attendance cleared.';
+});
+
+// export CSV
+exportCsvBtn.addEventListener('click', ()=>{
+  if(!window.attendance.length){ alert('No attendance to export.'); return; }
+  const rows = [['Student ID','Name','Timestamp','ISO Timestamp','Session']];
+  window.attendance.forEach(r => {
+    rows.push([r.studentId || '', r.name || '', new Date(r.timestamp).toLocaleString(), new Date(r.timestamp).toISOString(), r.session || '']);
+  });
+  const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'attendance.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+// initialize
+loadState();
+updateUI();
+countdownEl.textContent = '—';
+</script>
+</body>
+</html>
